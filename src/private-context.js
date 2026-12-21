@@ -48,14 +48,14 @@ function detail(text, kind) {
 
 function keyPoint(part) {
   if (!part.text) return `[${part.file_kind}]`;
-  const lines = part.text.split(/[。！？\n]+/).map(line => line.trim()).filter(Boolean);
-  const point = lines.find(line => /记住|喜欢|偏好|决定|确认|要求|不要|必须|已完成|下一步|待办/.test(line));
+  const lines = part.text.split(/[.!?。！？\n]+/).map(line => line.trim()).filter(Boolean);
+  const point = lines.find(line => /ingat|suka|preferensi|keputusan|diputuskan|konfirmasi|permintaan|jangan|harus|sudah selesai|langkah berikutnya|tugas|todo/i.test(line));
   const chars = [...(point || lines[0] || part.text)];
   return chars.length > 46 ? chars.slice(0, 45).join("") + "…" : chars.join("");
 }
 
 function extract(turns) {
-  return turns.map(t => `问：${keyPoint(t.user)} 答：${keyPoint(t.assistant)}`).join("\n");
+  return turns.map(t => `Tanya: ${keyPoint(t.user)} Jawab: ${keyPoint(t.assistant)}`).join("\n");
 }
 
 export async function privateReply(env, job, event) {

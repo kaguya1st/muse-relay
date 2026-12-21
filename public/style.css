@@ -12,7 +12,7 @@
   --sidebar:#192630;
   --sidebar-muted:#b6c5d1;
   --sky:#8bd2ff;
-  /* 每组内按 4px 递增，区块和页面边距随可用空间变化。 */
+  /* Di dalam tiap kelompok bertambah 4px; margin blok dan halaman berubah mengikuti ruang yang tersedia. */
   --section-pad:clamp(16px,2vw,24px);
   --gutter:clamp(20px,3.6vw,56px);
   --content:1160px;

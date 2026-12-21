@@ -58,7 +58,7 @@ function saveRights(db, chat, botId, rights) {
 async function channel(env, id) {
   const row = await env.DB.prepare("SELECT id AS bot_id,token_box FROM channels WHERE id=? AND connected=1")
     .bind(id).first();
-  if (!row) throw new BridgeError(400, "请先连接机器人");
+  if (!row) throw new BridgeError(400, "Hubungkan bot terlebih dahulu");
   return botEnv(env, row);
 }
 
@@ -67,7 +67,7 @@ export async function prepareScan(env, id, origin) {
   const runtime = await channel(env, id);
   const [me, hook] = await Promise.all([telegram(runtime, "getMe"), telegram(runtime, "getWebhookInfo")]);
   const url = origin + (runtime === env ? "/telegram" : "/telegram/" + id);
-  if (me.id !== id || hook.url !== url) throw new BridgeError(409, "接收地址不匹配，请检查机器人绑定");
+  if (me.id !== id || hook.url !== url) throw new BridgeError(409, "Alamat penerima tidak cocok, periksa kaitan bot");
   if (hook.allowed_updates?.length && !hook.allowed_updates.includes("my_chat_member")) {
     await telegram(runtime, "setWebhook", {
       url, secret_token: runtime === env ? env.WEBHOOK_SECRET : await hookSecret(env, id),
@@ -79,13 +79,13 @@ export async function prepareScan(env, id, origin) {
 }
 
 export async function probe(env, { bot_id, chat_id }) {
-  if (!Number.isSafeInteger(chat_id) || chat_id >= 0) throw new BridgeError(400, "群 ID 应为负整数");
+  if (!Number.isSafeInteger(chat_id) || chat_id >= 0) throw new BridgeError(400, "ID grup harus bilangan bulat negatif");
   const runtime = await channel(env, bot_id);
   const db = env.DB;
   let chat, rights;
   try {
     chat = await telegram(runtime, "getChat", { chat_id });
-    if (!groupChat(chat) || chat.id !== chat_id) throw new BridgeError(400, "仅支持群聊");
+    if (!groupChat(chat) || chat.id !== chat_id) throw new BridgeError(400, "Hanya grup yang didukung");
     const member = await telegram(runtime, "getChatMember", { chat_id, user_id: bot_id });
     const me = await telegram(runtime, "getMe");
     rights = access(chat, member, me.can_read_all_group_messages);
@@ -105,31 +105,31 @@ export async function saveGroup(db, { chat_id, turns, participants, full_chat = 
   if (!Number.isSafeInteger(chat_id) || chat_id >= 0 || !Array.isArray(participants) ||
       typeof full_chat !== "boolean" || (full_chat && !participants.length) ||
       ![0, 2, 3, 4, 5, 6].includes(turns) || (turns && new Set(participants).size < 2)) {
-    throw new BridgeError(400, "自动讨论需要至少两位助手，总发言次数为 2 至 6 次");
+    throw new BridgeError(400, "Diskusi otomatis butuh minimal dua asisten, dengan total giliran bicara 2 sampai 6 kali");
   }
   if ([prompt,rules].some(s => typeof s !== "string" || s.length > 6000)) {
-    throw new BridgeError(400, "群提示词和群规各限 6000 字");
+    throw new BridgeError(400, "Prompt grup dan aturan grup masing-masing maksimal 6000 karakter");
   }
   const { results } = await db.prepare(`SELECT m.id,m.enabled,m.groups_mode,m.groups,b.can_send,b.read_all,
     b.can_delete,b.can_restrict,g.chat_type FROM muses m LEFT JOIN group_bots b ON b.bot_id=m.bot_id AND b.chat_id=?
     LEFT JOIN chat_groups g ON g.chat_id=b.chat_id`).bind(chat_id).all();
   const key = String(chat_id);
   if (full_chat && !results.some(m => participants.includes(m.id) && m.read_all && m.can_send)) {
-    throw new BridgeError(400, "至少一位参与者需能读取普通群消息并发言，请授权后刷新权限");
+    throw new BridgeError(400, "Minimal satu peserta harus bisa membaca pesan grup biasa dan mengirim pesan; beri izin lalu segarkan hak aksesnya");
   }
   for (const id of participants) {
     const m = results.find(row => row.id === id);
     if (!m?.enabled || m.groups_mode === "off" || (m.groups !== "[]" && !JSON.parse(m.groups).includes(key))) {
-      throw new BridgeError(400, "请先在助手的访问设置中允许此群");
+      throw new BridgeError(400, "Izinkan grup ini dulu di pengaturan akses asisten");
     }
-    if (turns && !m.can_send) throw new BridgeError(400, "请先探测群聊，确认参与者可发言");
+    if (turns && !m.can_send) throw new BridgeError(400, "Periksa grup terlebih dahulu dan pastikan peserta bisa mengirim pesan");
   }
   const selection = JSON.stringify(participants);
   const mod = results.find(m => m.id === moderator_id);
   if (!Array.isArray(actions) || (moderator_id === null ? actions.length :
       !full_chat || !mod?.can_send || !mod.read_all || !participants.includes(moderator_id) ||
       !rules.trim() || !actions.length || actions.some(a => !permitted(mod.chat_type, mod, a)))) {
-    throw new BridgeError(400, "请填写群规，开启全部群消息，并为参与助手选择已获授权的群管操作");
+    throw new BridgeError(400, "Isi aturan grup, aktifkan semua pesan grup, dan pilih tindakan moderasi yang sudah diizinkan untuk asisten peserta");
   }
   await db.batch([
     db.prepare(`INSERT INTO chat_groups(chat_id,turns,full_chat,revision,prompt,rules,moderator_id,actions)

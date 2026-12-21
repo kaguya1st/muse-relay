@@ -215,7 +215,7 @@ export async function publish(env, job, event, upload) {
       .bind(sent.message_id, job.id, job.lease, job.muse_id).run();
   }
   const trace = event.tools?.length ? "🛠 " + event.tools.join(" → ") : "";
-  const body = [trace, event.text.trim()].filter(Boolean).join("\n\n") || (ids.length ? "附件已发送。" : "");
+  const body = [trace, event.text.trim()].filter(Boolean).join("\n\n") || (ids.length ? "Lampiran sudah terkirim." : "");
   const final = event.type === "done";
   const parts = splitText(final ? body : body + " ▌");
   if (!final && parts.length > 1) parts.splice(0, parts.length, parts[0] + " … ▌");

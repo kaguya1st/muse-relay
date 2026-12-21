@@ -8,7 +8,7 @@ function ids(text, group) {
   const values = [...new Set(String(text || "").split(/[\s,，]+/).filter(Boolean))];
   const pattern = group ? /^-[1-9]\d{0,15}$/ : /^[1-9]\d{0,15}$/;
   if (values.length > 500 || values.some(v => !pattern.test(v) || !Number.isSafeInteger(Number(v)))) {
-    invalid(group ? "群 ID 应为负整数，最多 500 个" : "用户 ID 应为正整数，最多 500 个");
+    invalid(group ? "ID grup harus bilangan bulat negatif, maksimal 500" : "ID pengguna harus bilangan bulat positif, maksimal 500");
   }
   return values;
 }
@@ -21,13 +21,13 @@ function settings(data) {
   const groups = ids(data.groups, true);
   const shared = ids(data.shared_groups, true);
   if (shared.length && (groups_mode === "off" || (groups.length && shared.some(id => !groups.includes(id))))) {
-    invalid("互看群必须在当前 Muse 的群聊范围内");
+    invalid("Grup yang saling terhubung harus berada dalam cakupan grup Muse ini");
   }
-  if (data.attachments !== undefined && typeof data.attachments !== "boolean") invalid("请选择附件开关");
-  if (!name || name.length > 48 || prompt.length > 6000) invalid("请检查名称或提示词长度");
-  if (![dm, groups_mode].every(mode => ["off", "list", "public"].includes(mode))) invalid("请选择访问范围");
-  if ([dm, groups_mode].includes("list") && !users.length) invalid("请填写白名单用户 ID");
-  if (typeof enabled !== "boolean" || !Number.isInteger(priority) || priority < 0 || priority > 100) invalid("优先级范围为 0 到 100");
+  if (data.attachments !== undefined && typeof data.attachments !== "boolean") invalid("Pilih pengaturan lampiran");
+  if (!name || name.length > 48 || prompt.length > 6000) invalid("Periksa panjang nama atau prompt");
+  if (![dm, groups_mode].every(mode => ["off", "list", "public"].includes(mode))) invalid("Pilih cakupan akses");
+  if ([dm, groups_mode].includes("list") && !users.length) invalid("Isi ID pengguna whitelist");
+  if (typeof enabled !== "boolean" || !Number.isInteger(priority) || priority < 0 || priority > 100) invalid("Prioritas harus antara 0 sampai 100");
   return [name, Number(enabled), dm, groups_mode, JSON.stringify(users), JSON.stringify(groups), priority, prompt,
     JSON.stringify(shared), Number(data.attachments ?? false)];
 }
@@ -51,17 +51,17 @@ async function connect(env, data, origin) {
   const token = String(data.token || "").trim();
   let bot, runtime;
   if (token) {
-    if (!/^\d+:[A-Za-z0-9_-]{20,}$/.test(token)) invalid("请填写有效的 BotFather Token");
+    if (!/^\d+:[A-Za-z0-9_-]{20,}$/.test(token)) invalid("Isi token BotFather yang valid");
     runtime = { BOT_TOKEN: token };
     bot = await telegram(runtime, "getMe");
     const exists = await env.DB.prepare("SELECT token_box FROM channels WHERE id=?").bind(bot.id).first();
-    if (exists && !exists.token_box) invalid("请在 Cloudflare 修改原机器人的 BOT_TOKEN，再点击重新绑定");
+    if (exists && !exists.token_box) invalid("Ubah BOT_TOKEN bot asli di Cloudflare, lalu klik hubungkan ulang");
     await env.DB.prepare(`INSERT INTO channels(id,username,token_box) VALUES(?,?,?)
       ON CONFLICT(id) DO UPDATE SET username=excluded.username,token_box=excluded.token_box,connected=0`)
       .bind(bot.id, bot.username.toLowerCase(), await seal(env, bot.id, token)).run();
   } else {
     const row = await env.DB.prepare("SELECT id AS bot_id,token_box FROM channels WHERE id=?").bind(data.id).first();
-    if (!row) invalid("找不到机器人");
+    if (!row) invalid("Bot tidak ditemukan");
     runtime = await botEnv(env, row);
     bot = await telegram(runtime, "getMe");
   }
@@ -82,7 +82,7 @@ export async function admin(env, path, data, origin) {
   if (path === "/api/owner") {
     const id = data.owner_id;
     if (typeof id !== "string" || (id !== "" && (!/^[1-9]\d{0,15}$/.test(id) || !Number.isSafeInteger(Number(id))))) {
-      invalid("请填写一个 Telegram 数字用户 ID，留空可解除绑定");
+      invalid("Isi satu ID pengguna Telegram berupa angka, atau kosongkan untuk melepas kaitan");
     }
     await db.prepare("UPDATE bridge_settings SET owner_id=?, revision=revision+1 WHERE owner_id IS NOT ?")
       .bind(id ? Number(id) : null, id ? Number(id) : null).run();
@@ -100,7 +100,7 @@ export async function admin(env, path, data, origin) {
   if (path === "/api/save") {
     if (data.id && data.shared_groups === undefined) {
       const row = await db.prepare("SELECT shared_groups FROM muses WHERE id=?").bind(data.id).first();
-      if (!row) invalid("该 Muse 已不存在");
+      if (!row) invalid("Muse tersebut sudah tidak ada");
       const groups = ids(data.groups, true);
       data.shared_groups = data.groups_mode === "off" ? [] : JSON.parse(row.shared_groups)
         .filter(id => !groups.length || groups.includes(id));
@@ -109,7 +109,7 @@ export async function admin(env, path, data, origin) {
     if (data.id) {
       const saved = await db.prepare(`UPDATE muses SET name=?,enabled=?,dm=?,groups_mode=?,users=?,groups=?,
         priority=?,prompt=?,shared_groups=?,attachments=? WHERE id=? RETURNING id`).bind(...values, data.id).first();
-      if (!saved) invalid("该 Muse 已不存在");
+      if (!saved) invalid("Muse tersebut sudah tidak ada");
       return saved;
     }
     const key = newKey();
@@ -118,43 +118,43 @@ export async function admin(env, path, data, origin) {
       (name,enabled,dm,groups_mode,users,groups,priority,prompt,shared_groups,attachments,id,key_hash,key_box,signal_id,bot_id)
       SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,id FROM channels WHERE id=? AND connected=1 RETURNING id`)
       .bind(...values, id, await digest(key), await seal(env, "muse:" + id, key), crypto.randomUUID(), data.bot_id ?? null).first();
-    if (!added) invalid("请先连接 Telegram 机器人");
+    if (!added) invalid("Hubungkan bot Telegram terlebih dahulu");
     return { id, key };
   }
   if (path === "/api/signal") {
-    if (typeof data.enabled !== "boolean") invalid("请选择检测开关");
+    if (typeof data.enabled !== "boolean") invalid("Pilih pengaturan deteksi");
     const updated = await db.prepare(`UPDATE muses SET signal_id=CASE WHEN ? THEN
       coalesce(signal_id,?) ELSE NULL END WHERE id=? RETURNING signal_id`)
       .bind(Number(data.enabled), crypto.randomUUID(), data.id).first();
-    if (!updated) invalid("找不到 Muse");
+    if (!updated) invalid("Muse tidak ditemukan");
     return updated;
   }
   if (path === "/api/key") {
     const row = await db.prepare("SELECT id,key_box,key_hash IS NULL AS original FROM muses WHERE id=?")
       .bind(data.id).first();
-    if (!row) invalid("找不到 Muse");
+    if (!row) invalid("Muse tidak ditemukan");
     if (row.original && row.id === "main") return { key: env.MUSE_KEY ?? null };
     return { key: row.key_box ? await unseal(env, "muse:" + row.id, row.key_box) : null };
   }
   if (path === "/api/rotate") {
     const key = data.key === undefined ? newKey() : data.key;
     if (typeof key !== "string" || !/^[A-Za-z0-9._~+\/-]{16,128}$/.test(key)) {
-      invalid("密钥须为 16 至 128 位字母、数字或 . _ ~ + / -");
+      invalid("Kunci harus 16-128 karakter berupa huruf, angka, atau . _ ~ + / -");
     }
     const hash = await digest(key);
     if (key === env.MUSE_KEY || await db.prepare("SELECT 1 FROM muses WHERE key_hash=?").bind(hash).first()) {
-      invalid("该密钥已在使用，请换一个");
+      invalid("Kunci tersebut sudah digunakan, gunakan kunci lain");
     }
     const updated = await db.prepare("UPDATE muses SET key_hash=?,key_box=?,last_poll=NULL WHERE id=? RETURNING id")
       .bind(hash, await seal(env, "muse:" + data.id, key), data.id).first();
-    if (!updated) invalid("找不到 Muse");
+    if (!updated) invalid("Muse tidak ditemukan");
     return { id: data.id, key };
   }
   if (path === "/api/remove") {
     const deleted = await db.prepare(`DELETE FROM muses WHERE id=? AND id!='main' AND enabled=0
       AND NOT EXISTS(SELECT 1 FROM jobs WHERE muse_id=muses.id AND done IS NULL) RETURNING id`)
       .bind(data.id).first();
-    if (!deleted) invalid("仅可删除已暂停、无待处理任务的新增 Muse");
+    if (!deleted) invalid("Hanya Muse tambahan yang sudah dijeda dan tidak punya tugas tertunda yang bisa dihapus");
     return { ok: true };
   }
   throw new BridgeError(404, "not_found");

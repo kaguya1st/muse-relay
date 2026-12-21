@@ -11,12 +11,12 @@ export function ownerRevision(m, bot) {
 function parseCommand(text) {
   const slash = text.match(/^\/(ban|mute|delete)(?:@(\w+))?(?:\s+([1-9]\d{0,15}))?$/i);
   if (slash) return { action: slash[1].toLowerCase(), bot: slash[2], id: Number(slash[3]) || null };
-  const chinese = text.match(/^(?:@(\w+)[\s，,]+)?(?:请|麻烦)?(?:帮我)?(?:把(他|她|这个人|这个用户|这条消息))?(封禁|禁言|删除)(他|她|这个人|这个用户|这条消息)?[。！!]?$/);
-  if (!chinese || (chinese[2] && chinese[4])) return null;
-  const target = chinese[2] || chinese[4];
-  const action = { 封禁: "ban", 禁言: "mute", 删除: "delete" }[chinese[3]];
-  if (target && (action === "delete") !== (target === "这条消息")) return null;
-  return { action, bot: chinese[1] };
+  const natural = text.match(/^(?:@(\w+)[\s，,]+)?(?:tolong\s+|mohon\s+)?(?:bantu(?:\s+saya)?\s+)?(ban|blokir|mute|bisukan|hapus|delete)(?:\s+(dia|orang ini|pengguna ini|pesan ini))?[。！!.]?$/i);
+  if (!natural) return null;
+  const target = natural[3];
+  const action = { ban: "ban", blokir: "ban", mute: "mute", bisukan: "mute", hapus: "delete", delete: "delete" }[natural[2].toLowerCase()];
+  if (target && (action === "delete") !== (target.toLowerCase() === "pesan ini")) return null;
+  return { action, bot: natural[1] };
 }
 
 async function reply(env, m, text) {
@@ -31,8 +31,8 @@ export async function ownerCommand(env, m, bot, revision) {
   if (!m.text || !m.from || m.from.is_bot || m.sender_chat) return false;
   const text = m.text.trim();
   if (m.chat.type === "private" && text === "/muse_id") {
-    return reply(env, m, "你的 Telegram 用户 ID 为 " + m.from.id +
-      (revision == null ? "，当前未获得全局指令权限。" : "，已绑定为全局最高权限账号。"));
+    return reply(env, m, "ID pengguna Telegram kamu adalah " + m.from.id +
+      (revision == null ? ", saat ini belum mendapat hak perintah global." : ", sudah terhubung sebagai akun dengan hak tertinggi global."));
   }
   if (revision == null || !["group", "supergroup"].includes(m.chat.type)) return false;
   const command = parseCommand(text);
@@ -45,33 +45,33 @@ export async function ownerCommand(env, m, bot, revision) {
   const user_id = id ?? target?.from?.id;
   const chat_id = m.chat.id;
   if (id && (target || m.external_reply || action === "delete")) {
-    return reply(env, m, "请只选一种方式指定目标。删除消息必须直接回复该消息。");
+    return reply(env, m, "Pilih satu cara saja untuk menentukan target. Untuk menghapus pesan, balas langsung pesan tersebut.");
   }
   if (!Number.isSafeInteger(user_id) || user_id <= 0 || user_id === m.from.id ||
       (!id && (!target?.message_id || target.sender_chat || target.from.is_bot ||
         (target.chat && target.chat.id !== chat_id)))) {
-    return reply(env, m, "请直接回复本群普通成员的消息，再发送 /ban、/mute 或 /delete。");
+    return reply(env, m, "Balas langsung pesan anggota biasa di grup ini, lalu kirim /ban, /mute, atau /delete.");
   }
-  if (action === "mute" && m.chat.type !== "supergroup") return reply(env, m, "仅超级群支持禁言。");
+  if (action === "mute" && m.chat.type !== "supergroup") return reply(env, m, "Fitur bisukan (mute) hanya didukung di supergrup.");
   try {
     await checkTarget(env, { chat_id, bot_id: bot.id, type: m.chat.type }, action, user_id);
   } catch (error) {
     const messages = {
-      missing_admin_right: "机器人缺少对应的群管理员权限。",
-      protected_member: "只能处理普通成员，不能处理群主、管理员、机器人或已受限成员。",
+      missing_admin_right: "Bot tidak punya hak admin grup yang diperlukan.",
+      protected_member: "Hanya anggota biasa yang bisa ditindak; pemilik grup, admin, bot, atau anggota yang sudah dibatasi tidak bisa.",
     };
-    return reply(env, m, messages[error.message] || "无法核实群权限或目标成员，未执行。");
+    return reply(env, m, messages[error.message] || "Tidak bisa memverifikasi hak grup atau anggota target, jadi tidak dijalankan.");
   }
 
   // One reservation per command across all bots, conditional on the same owner binding.
   const message_id = target?.message_id ?? null;
   const reserved = await env.DB.prepare(`INSERT INTO moderation_log
     (chat_id,message_id,user_id,muse_name,action,reason,actor_id,target_message_id)
-    SELECT ?,?,?,?,?, '全局账号直接指令',owner_id,? FROM bridge_settings WHERE owner_id=? AND revision=?
+    SELECT ?,?,?,?,?, 'Perintah langsung akun global',owner_id,? FROM bridge_settings WHERE owner_id=? AND revision=?
     ON CONFLICT(chat_id,message_id) DO NOTHING`)
     .bind(chat_id, m.message_id, user_id, "@" + bot.username, action, message_id, m.from.id, revision).run();
   if (!reserved.meta.changes) return true;
   const result = await executeAction(env, { chat_id, message_id, user_id, action, log_id: m.message_id });
-  const success = { delete: "已删除目标消息。", ban: "已封禁目标成员。", mute: "已禁言目标成员 1 小时。" };
-  return reply(env, m, { success: success[action], failed: "Telegram 拒绝了操作。", unknown: "结果未确认，请在群里核实。" }[result]);
+  const success = { delete: "Pesan target sudah dihapus.", ban: "Anggota target sudah diblokir.", mute: "Anggota target sudah dibisukan selama 1 jam." };
+  return reply(env, m, { success: success[action], failed: "Telegram menolak tindakan tersebut.", unknown: "Hasilnya belum terkonfirmasi, periksa di grup." }[result]);
 }

@@ -123,12 +123,12 @@ const setupGuide = readFileSync("Muse接入说明.md", "utf8");
 const backfillGuide = readFileSync("Muse后台补查.md", "utf8");
 for (const instructions of [guide, credentialGuide, setupGuide, backfillGuide]) {
   assert.ok(!instructions.includes(service.key));
-  assert.match(instructions, /Telegram 后台补查/);
-  assert.match(instructions, /没有才新建/);
-  assert.match(instructions, /每 5 分钟/);
-  assert.match(instructions, /poll 用 yield_ms=90000，event 用 yield_ms=45000，file 和 event-file 用 yield_ms=120000/);
-  assert.match(instructions, /process\.poll 等待同一进程/);
-  assert.match(instructions, /本轮不再领取/);
+  assert.match(instructions, /Pemeriksaan Ulang Latar Belakang Telegram/);
+  assert.match(instructions, /buat baru hanya jika belum ada/);
+  assert.match(instructions, /setiap 5 menit/);
+  assert.match(instructions, /yield_ms=90000 untuk poll, yield_ms=45000 untuk event, serta yield_ms=120000 untuk file dan event-file/);
+  assert.match(instructions, /process\.poll untuk menunggu proses yang sama/);
+  assert.match(instructions, /jangan mengambil lagi pada putaran ini/);
 }
 await deliver(11, 42, 42, "private");
 await deliver(11, 42, 42, "private");
@@ -245,7 +245,7 @@ for (let i = 4; i <= 49; i++) {
   if (i === 12) {
     assert.equal(job.private_context.length, 11);
     assert.equal(job.private_context[1].assistant.text, longReply);
-    assert.match(job.system_prompt, /顶层字段 private_summary/);
+    assert.match(job.system_prompt, /field tingkat atas private_summary/);
     const done = { ...event(job, "答12"), private_summary: hidden };
     await request("/v1/event", done, auth("old"));
     await request("/v1/event", done, auth("old"));
@@ -661,13 +661,13 @@ const ownerId = 5678901234;
 await bindOwner(String(ownerId));
 assert.equal((await admin("state")).owner_id, String(ownerId));
 await deliver(900,ownerId,ownerId,"/muse_id");
-assert.match(replies.at(-1).text,/5678901234，已绑定/);
+assert.match(replies.at(-1).text,/5678901234, sudah terhubung/);
 const original = { from:{ id:79 }, message_id:300, text:"quoted" };
 const direct = (n,text,extra={},second=false) => group(n,second,22,{
   from:{id:ownerId}, date:Math.floor(Date.now()/1000), text, reply_to_message:original, ...extra,
 },-777);
-await direct(901,"请把他封禁");
-await direct(901,"请把他封禁");
+await direct(901,"tolong ban dia");
+await direct(901,"tolong ban dia");
 assert.deepEqual(management.slice(4),[["banChatMember",{ chat_id:-777,user_id:79 }]]);
 assert.equal(replies.at(-1).message_thread_id,22);
 const audit=(await admin("moderation-log",{chat_id:-777})).entries[0];
@@ -689,13 +689,13 @@ for (const [i,extra] of [
   { reply_to_message:{...original,from:{id:ownerId}} }, { reply_to_message:{...original,sender_chat:{id:-777}} },
   { reply_to_message:{...original,chat:{id:-99}} }, { reply_to_message:{...original,from:{id:100,is_bot:true}} },
 ].entries()) await direct(910+i,"/ban",extra);
-await direct(930,"不要封禁他");
+await direct(930,"tolong jangan ban dia");
 await direct(931,"/ban 42");
 await direct(932,"/ban@NewBot");
 await direct(940,"/delete",{reply_to_message:{message_id:300}});
 await direct(941,"/delete",{reply_to_message:undefined});
 targetStatus="administrator";
-await direct(933,"封禁他");
+await direct(933,"ban dia");
 targetStatus="member";
 adminRights=false;
 await direct(934,"/ban");
@@ -705,13 +705,13 @@ await admin("group",guard);
 await ordinary(935,"整理讨论",false,{id:ownerId});
 const ownerJob=await poll(service.key);
 assert.equal(ownerJob.is_owner,true);
-assert.match(ownerJob.system_prompt,/全局最高权限/);
+assert.match(ownerJob.system_prompt,/hak tertinggi global/);
 assert.deepEqual(ownerJob.group.actions,[]);
 await manage(act(ownerJob,"ban"),403);
 await finish(service.key,ownerJob,"summary");
 const nextSpeaker=await poll(other.key);
 assert.equal(nextSpeaker.is_owner,false);
-assert.doesNotMatch(nextSpeaker.system_prompt,/全局最高权限/);
+assert.doesNotMatch(nextSpeaker.system_prompt,/hak tertinggi global/);
 await skip(other,nextSpeaker);
 await group(936,false,22,{text:"转发",from:{id:ownerId},forward_origin:{type:"user"}});
 const forwarded=await poll(service.key);

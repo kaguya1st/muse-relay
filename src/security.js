@@ -37,7 +37,7 @@ export async function unseal(env, id, box) {
 
 export async function botEnv(env, row) {
   if (!row.token_box) {
-    if (!env.BOT_TOKEN?.startsWith(row.bot_id + ":")) throw new BridgeError(503, "原机器人 Token 与绑定不符");
+    if (!env.BOT_TOKEN?.startsWith(row.bot_id + ":")) throw new BridgeError(503, "Token bot asli tidak cocok dengan kaitan");
     return env;
   }
   return { DB: env.DB, BRIDGE_KEY: env.BRIDGE_KEY, BOT_TOKEN: await unseal(env, row.bot_id, row.token_box) };
@@ -64,9 +64,9 @@ const cookie = (value, seconds) => ({
 });
 
 export async function adminAuth(req, env, path, readJson) {
-  if (!env.ADMIN_PASSWORD || !env.BRIDGE_KEY) throw new BridgeError(503, "请配置 ADMIN_PASSWORD 和 BRIDGE_KEY");
+  if (!env.ADMIN_PASSWORD || !env.BRIDGE_KEY) throw new BridgeError(503, "Atur ADMIN_PASSWORD dan BRIDGE_KEY terlebih dahulu");
   if (req.method === "POST" && (req.headers.get("Origin") !== new URL(req.url).origin ||
-      !req.headers.get("Content-Type")?.startsWith("application/json"))) throw new BridgeError(403, "来源无效");
+      !req.headers.get("Content-Type")?.startsWith("application/json"))) throw new BridgeError(403, "Sumber tidak valid");
   const now = Math.floor(Date.now() / 1000);
   if (path === "/api/logout" && req.method === "POST") {
     return Response.json({ ok: true }, { headers: cookie("", 0) });
@@ -74,13 +74,13 @@ export async function adminAuth(req, env, path, readJson) {
   if (path === "/api/login" && req.method === "POST") {
     const ip = await digest(req.headers.get("CF-Connecting-IP") || "local");
     const row = await env.DB.prepare("SELECT * FROM login_limits WHERE ip_hash=?").bind(ip).first();
-    if (row?.expires > now && row.fails >= 8) throw new BridgeError(429, "尝试过多，请稍后再试", row.expires - now);
+    if (row?.expires > now && row.fails >= 8) throw new BridgeError(429, "Terlalu banyak percobaan, coba lagi nanti", row.expires - now);
     const { password } = await readJson(req);
     if (typeof password !== "string" || await digest(password) !== await digest(env.ADMIN_PASSWORD)) {
       await env.DB.prepare(`INSERT INTO login_limits VALUES(?,1,unixepoch()+300)
         ON CONFLICT(ip_hash) DO UPDATE SET fails=CASE WHEN expires<=unixepoch() THEN 1 ELSE fails+1 END,
         expires=CASE WHEN expires<=unixepoch() THEN excluded.expires ELSE expires END`).bind(ip).run();
-      throw new BridgeError(401, "管理密码不正确");
+      throw new BridgeError(401, "Kata sandi admin salah");
     }
     if (row) await env.DB.prepare("DELETE FROM login_limits WHERE ip_hash=?").bind(ip).run();
     const exp = now + 43200;
@@ -88,6 +88,6 @@ export async function adminAuth(req, env, path, readJson) {
   }
   const match = req.headers.get("Cookie")?.match(/(?:^|;\s*)__Host-muse=(\d+)\.([\w-]+)(?:;|$)/);
   if (!match || Number(match[1]) <= now || match[2] !== await session(env, match[1])) {
-    throw new BridgeError(401, "请重新登录");
+    throw new BridgeError(401, "Silakan masuk lagi");
   }
 }
