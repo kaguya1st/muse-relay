@@ -44,7 +44,7 @@ globalThis.fetch = async (url, init) => {
   if (url.endsWith("/getWebhookInfo")) return Response.json({ ok: true, result: {
     url: origin + "/telegram", allowed_updates: ["message"] } });
   if (url.endsWith("/getChat")) return Response.json({ ok: true, result: {
-    type: "supergroup", id: data.chat_id, title: "讨论小组", permissions: { can_send_messages: true, can_send_photos: true } } });
+    type: "supergroup", id: data.chat_id, title: "Grup Diskusi", permissions: { can_send_messages: true, can_send_photos: true } } });
   if (url.endsWith("/getChatMember")) return Response.json({ ok: true, result: {
     user: { id:data.user_id, is_bot:[100,200].includes(data.user_id) },
     status: data.user_id === 100 ? "administrator" : targetStatus,
@@ -191,11 +191,11 @@ const event = (job, text, seq = 1, type = "done") => ({ id: job.id, lease: job.l
 const finish = (key, job, text) => request("/v1/event", event(job, text), auth(key));
 // A new consumer must be able to answer without any local session state.
 sqlite.exec("SAVEPOINT private_history");
-await deliver(1001, 42, 42, "上次说了什么？", [], false, { from: { id: 100 }, text: "sent" });
+await deliver(1001, 42, 42, "Apa yang tadi dikatakan?", [], false, { from: { id: 100 }, text: "sent" });
 const follow = await poll("old");
 assert.equal(follow.session_id, primary.session_id);
 assert.deepEqual(follow.private_context.map(t => [t.user.text, t.assistant.text]), [["private", "sent"]]);
-assert.equal(follow.text, "上次说了什么？");
+assert.equal(follow.text, "Apa yang tadi dikatakan?");
 assert.equal(follow.quoted, "sent");
 assert.match(follow.system_prompt, /private_context/);
 assert.deepEqual(primary.private_context, []);
@@ -207,38 +207,38 @@ assert.equal(stored(primary.id).payload, null);
 assert.equal(stored(primary.id).shared_reply, null);
 assert.ok(stored(primary.id).private_box);
 assert.doesNotMatch(stored(primary.id).private_box, /private|sent/);
-await request("/v1/event", event(follow, "进度", 1, "progress"), auth("old"));
+await request("/v1/event", event(follow, "Kemajuan", 1, "progress"), auth("old"));
 assert.equal(stored(follow.id).private_box, null);
-const longReply = "中".repeat(31998) + "🌍";
-await request("/v1/event", { ...event(follow, longReply, 2), tools: ["搜索"] }, auth("old"));
-await deliver(1002, 42, 42, "继续");
+const longReply = "a".repeat(31998) + "🌍";
+await request("/v1/event", { ...event(follow, longReply, 2), tools: ["Pencarian"] }, auth("old"));
+await deliver(1002, 42, 42, "Lanjutkan");
 const continued = await poll("old");
 assert.equal(continued.private_context[1].assistant.text, longReply);
 assert.equal(continued.private_context[1].assistant.truncated, false);
-assert.doesNotMatch(JSON.stringify(continued.private_context), /搜索|进度|lease/);
+assert.doesNotMatch(JSON.stringify(continued.private_context), /Pencarian|Kemajuan|lease/);
 await finish("old", continued, "ok");
 await request("/telegram", { update_id: 1003, message: { message_id: 1003, from: { id: 42 },
-  chat: { id: 42, type: "private" }, text: "另一个话题", is_topic_message: true, message_thread_id: 9 } },
+  chat: { id: 42, type: "private" }, text: "Topik lain", is_topic_message: true, message_thread_id: 9 } },
   { "X-Telegram-Bot-Api-Secret-Token": "test" });
 const topic = await poll("old");
 assert.deepEqual(topic.private_context, []);
-await finish("old", topic, "话题内");
+await finish("old", topic, "Di dalam topik");
 sqlite.exec("UPDATE muses SET enabled=0 WHERE id='main'");
-await deliver(1004, 42, 42, "同一个人，另一位助手");
+await deliver(1004, 42, 42, "Orang yang sama, asisten lain");
 const rerouted = await poll(service.key);
 assert.deepEqual(rerouted.private_context, []);
-await finish(service.key, rerouted, "另一位助手");
-await deliver(1005, 43, 43, "不同用户");
+await finish(service.key, rerouted, "Asisten lain");
+await deliver(1005, 43, 43, "Pengguna berbeda");
 const stranger = await poll(service.key);
 assert.deepEqual(stranger.private_context, []);
-await finish(service.key, stranger, "独立会话");
+await finish(service.key, stranger, "Sesi terpisah");
 sqlite.exec("UPDATE muses SET enabled=1 WHERE id='main'");
 const historySize = () => sqlite.prepare("SELECT count(*) n FROM jobs WHERE private_session=? AND private_box IS NOT NULL")
   .get(primary.session_id).n;
 // Three turns completed above. The two retained turns never advance the next block.
-const hidden = "用户决定下周去杭州";
+const hidden = "Pengguna memutuskan pergi ke Hangzhou minggu depan";
 for (let i = 4; i <= 49; i++) {
-  await deliver(1100 + i, 42, 42, "问" + i);
+  await deliver(1100 + i, 42, 42, "Tanya" + i);
   const job = await poll("old");
   assert.equal(job.summarize_private, i % 12 === 0);
   assert.ok(job.private_context.length <= 12);
@@ -246,16 +246,16 @@ for (let i = 4; i <= 49; i++) {
     assert.equal(job.private_context.length, 11);
     assert.equal(job.private_context[1].assistant.text, longReply);
     assert.match(job.system_prompt, /field tingkat atas private_summary/);
-    const done = { ...event(job, "答12"), private_summary: hidden };
+    const done = { ...event(job, "Jawab12"), private_summary: hidden };
     await request("/v1/event", done, auth("old"));
     await request("/v1/event", done, auth("old"));
     assert.equal(historySize(), 3);
-    assert.equal(replies.at(-1).text, "答12");
+    assert.equal(replies.at(-1).text, "Jawab12");
     assert.ok(!stored(primary.id).private_box.includes(hidden));
     continue;
   }
   if (i === 13 || i === 25 || i === 49) {
-    assert.deepEqual(job.private_context.map(t => t.user.text), ["问" + (i-2), "问" + (i-1)]);
+    assert.deepEqual(job.private_context.map(t => t.user.text), ["Tanya" + (i-2), "Tanya" + (i-1)]);
     if (i === 13) {
       assert.equal(job.private_summary, hidden);
       sqlite.exec("SAVEPOINT summary_expiry");
@@ -268,20 +268,20 @@ for (let i = 4; i <= 49; i++) {
     }
     if (i === 25) {
       assert.ok(job.private_summary.includes(hidden));
-      assert.match(job.private_summary, /问13.*答13[\s\S]*问24.*答24/);
+      assert.match(job.private_summary, /Tanya13.*Jawab13[\s\S]*Tanya24.*Jawab24/);
     }
     if (i === 49) {
       assert.ok(!job.private_summary.includes(hidden));
-      assert.match(job.private_summary, /问48.*答48/);
+      assert.match(job.private_summary, /Tanya48.*Jawab48/);
     }
   }
   assert.ok(!job.system_prompt.includes(hidden));
-  await finish("old", job, "答" + i);
+  await finish("old", job, "Jawab" + i);
 }
 assert.equal(historySize(), 6);
 assert.ok(!JSON.stringify(replies).includes(hidden));
 sqlite.prepare("UPDATE jobs SET done=unixepoch()-86400 WHERE private_session=?").run(primary.session_id);
-await deliver(1021, 42, 42, "一天后");
+await deliver(1021, 42, 42, "Sehari kemudian");
 const expiredDM = await poll("old");
 assert.deepEqual(expiredDM.private_context, []);
 assert.equal(expiredDM.private_summary, "");
@@ -345,13 +345,13 @@ assert.deepEqual(noRecipient.group_context, []);
 await finish(other.key, noRecipient, "not shared");
 await configure(other, "-99");
 
-const document = { file_id: "telegram-private-id", file_name: "表格.csv", mime_type: "text/csv", file_size: 3 };
+const document = { file_id: "telegram-private-id", file_name: "tabel.csv", mime_type: "text/csv", file_size: 3 };
 await group(30, true, 7, { document, reply_to_message: undefined });
 assert.equal(await poll(other.key), null);
 await group(31, true, 7, { document });
 const fileJob = await poll(other.key);
 assert.equal(fileJob.text, "");
-assert.equal(fileJob.attachments[0].name, "表格.csv");
+assert.equal(fileJob.attachments[0].name, "tabel.csv");
 assert.equal(fileJob.attachments[0].downloadable, true);
 assert.doesNotMatch(JSON.stringify(fileJob), /telegram-private-id|file_id/);
 const fileRef = { id: fileJob.id, lease: fileJob.lease };
@@ -441,12 +441,12 @@ const again = await poll(other.key);
 assert.equal(again.attempt, 2);
 await finish(other.key, again, "private reply");
 assert.equal(sqlite.prepare("SELECT shared_reply FROM jobs WHERE id=?").get(again.id).shared_reply, null);
-await deliver(1051, 84, 84, "刚才发的是什么？", [], true);
+await deliver(1051, 84, 84, "Apa yang baru saja dikirim?", [], true);
 const voiceFollow = await poll(other.key);
 assert.equal(voiceFollow.private_context[0].user.file_kind, "voice");
 assert.equal(voiceFollow.private_context[0].assistant.text, "private reply");
 assert.doesNotMatch(JSON.stringify(voiceFollow), /telegram-private-id|file_id/);
-await finish(other.key, voiceFollow, "语音");
+await finish(other.key, voiceFollow, "Pesan suara");
 sqlite.exec("UPDATE jobs SET done=unixepoch()-21601 WHERE shared_reply IS NOT NULL");
 await group(36, true, 7, { text: "expired" });
 const expired = await poll(other.key);
@@ -466,7 +466,7 @@ const options = { chat_id: -99, turns: 3, participants: [service.id, other.id] }
 await request("/api/group", options, { cookie }, 400);
 for (const bot_id of [100, 200]) await admin("probe", { bot_id, chat_id: -99 });
 const directory = await admin("state");
-assert.equal(directory.groups.find(g => g.chat_id === -99).title, "讨论小组");
+assert.equal(directory.groups.find(g => g.chat_id === -99).title, "Grup Diskusi");
 const rights = directory.memberships.filter(b => b.chat_id === -99).sort((a,b) => a.bot_id - b.bot_id);
 assert.deepEqual(rights.map(r => [r.can_send,r.can_photo,r.can_document,r.read_all]), [[1,1,1,1],[1,1,0,0]]);
 await request("/api/group", { ...options, turns: 7 }, { cookie }, 400);
@@ -505,7 +505,7 @@ assert.equal(await poll(other.key), null);
 await admin("save", { ...opts, id: other.id });
 await group(63, false, 11, { text: "permission changed" });
 await finish(service.key, await poll(service.key), "pending");
-await request("/telegram/200", { my_chat_member: { chat: { id:-99,type:"supergroup",title:"讨论小组" },
+await request("/telegram/200", { my_chat_member: { chat: { id:-99,type:"supergroup",title:"Grup Diskusi" },
   new_chat_member: { status:"left" } } }, { "X-Telegram-Bot-Api-Secret-Token": webhook });
 assert.equal(await poll(other.key), null);
 assert.equal((await admin("state")).memberships.find(b => b.chat_id === -99 && b.bot_id === 200).status, "left");
@@ -555,7 +555,7 @@ await admin("group", { ...options, turns:0, full_chat:false });
 assert.equal(sqlite.prepare("SELECT count(*) n FROM group_messages").get().n,0);
 await ordinary(77,"disabled");
 assert.equal(await poll(service.key),null);
-const guard = { ...options, full_chat:true, prompt:"只讨论摄影", rules:"清理广告",
+const guard = { ...options, full_chat:true, prompt:"Hanya membahas fotografi", rules:"Bersihkan iklan",
   moderator_id:service.id, actions:["delete","mute","ban"] };
 for (const patch of [{ rules:" " },{ moderator_id:other.id },{ actions:["promote"] },{full_chat:false},
   { moderator_id:null },{ prompt:"long".repeat(1501) }]) {
@@ -565,14 +565,14 @@ await admin("group",guard);
 const saved = (await admin("state")).groups.find(g=>g.chat_id===-99);
 assert.equal(saved.prompt,guard.prompt);
 assert.deepEqual(saved.actions,guard.actions);
-const act = (j,action="delete")=>({ id:j.id,lease:j.lease,seq:1,type:"moderate",action,reason:"违规广告" });
+const act = (j,action="delete")=>({ id:j.id,lease:j.lease,seq:1,type:"moderate",action,reason:"Iklan melanggar aturan" });
 const manage = (e,status=200)=>request("/v1/event",e,auth(service.key),status);
 await ordinary(80,"spam",true);
 assert.equal(await poll(other.key),null);
 await ordinary(80,"spam");
 const flagged = await poll(service.key);
-assert.match(flagged.system_prompt,/collect feedback[\s\S]*只讨论摄影[\s\S]*清理广告/);
-assert.equal(flagged.group.title,"讨论小组");
+assert.match(flagged.system_prompt,/collect feedback[\s\S]*Hanya membahas fotografi[\s\S]*Bersihkan iklan/);
+assert.equal(flagged.group.title,"Grup Diskusi");
 assert.equal(flagged.group.status,"administrator");
 assert.deepEqual(flagged.group.actions,guard.actions);
 await manage({...act(flagged),user_id:78},400);
@@ -621,17 +621,17 @@ assert.equal((await manage(lost)).data.moderation,"unknown");
 await manage(lost);
 failAction=false;
 assert.equal(management.length,4);
-await request("/telegram",{my_chat_member:{chat:{id:-888,type:"group",title:"普通群"},
+await request("/telegram",{my_chat_member:{chat:{id:-888,type:"group",title:"Grup biasa"},
   new_chat_member:{status:"administrator",can_restrict_members:true}}},{"X-Telegram-Bot-Api-Secret-Token":"test"});
 await admin("save",{...opts,id:service.id,groups:"-99,-888"});
 const basic = {...guard,chat_id:-888,turns:0,participants:[service.id],actions:["mute"]};
 await request("/api/group",basic,{cookie},400);
-await admin("group",{...basic,actions:["delete"],prompt:"普通群提示",rules:"普通群规则"});
-await group(88,false,0,{text:"basic",chat:{type:"group",id:-888,title:"普通群"}},-888);
+await admin("group",{...basic,actions:["delete"],prompt:"Prompt grup biasa",rules:"Aturan grup biasa"});
+await group(88,false,0,{text:"basic",chat:{type:"group",id:-888,title:"Grup biasa"}},-888);
 const basicJob=await poll(service.key);
-assert.equal(basicJob.group.title,"普通群");
-assert.match(basicJob.system_prompt,/普通群提示/);
-assert.doesNotMatch(basicJob.system_prompt,/只讨论摄影/);
+assert.equal(basicJob.group.title,"Grup biasa");
+assert.match(basicJob.system_prompt,/Prompt grup biasa/);
+assert.doesNotMatch(basicJob.system_prompt,/Hanya membahas fotografi/);
 await manage(act(basicJob,"ban"),403);
 await finish(service.key,basicJob,"ok");
 const log=await admin("moderation-log",{chat_id:-99});
@@ -702,7 +702,7 @@ await direct(934,"/ban");
 adminRights=true;
 assert.equal(management.length,countActions);
 await admin("group",guard);
-await ordinary(935,"整理讨论",false,{id:ownerId});
+await ordinary(935,"Rapikan diskusi",false,{id:ownerId});
 const ownerJob=await poll(service.key);
 assert.equal(ownerJob.is_owner,true);
 assert.match(ownerJob.system_prompt,/hak tertinggi global/);
@@ -713,7 +713,7 @@ const nextSpeaker=await poll(other.key);
 assert.equal(nextSpeaker.is_owner,false);
 assert.doesNotMatch(nextSpeaker.system_prompt,/hak tertinggi global/);
 await skip(other,nextSpeaker);
-await group(936,false,22,{text:"转发",from:{id:ownerId},forward_origin:{type:"user"}});
+await group(936,false,22,{text:"Teruskan",from:{id:ownerId},forward_origin:{type:"user"}});
 const forwarded=await poll(service.key);
 assert.equal(forwarded.is_owner,false);
 assert.deepEqual(forwarded.group.actions,[]);

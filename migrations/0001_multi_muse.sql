@@ -22,7 +22,7 @@ CREATE TABLE muses (
 );
 INSERT INTO channels(id,username,connected) SELECT id,username,1 FROM bot;
 INSERT INTO muses(id,name,bot_id,dm,groups_mode,users,groups)
-  SELECT 'main','私人助手',id,
+  SELECT 'main','Asisten Pribadi',id,
     CASE WHEN json_array_length(users)>0 THEN 'list' ELSE 'off' END,
     CASE WHEN json_array_length(users)>0 THEN 'list' ELSE 'public' END,
     users,'[]' FROM bot;

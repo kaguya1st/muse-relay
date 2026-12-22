@@ -1,27 +1,27 @@
-# 部署与维护
+# Penyebaran dan Pemeliharaan
 
-[返回首页](../README.md) · [使用指南](guide.md) · [Muse 接入协议](../Muse接入说明.md)
+[Kembali ke beranda](../README.md) · [Panduan Penggunaan](guide.md) · [Protokol Koneksi Muse](../Muse接入说明.md)
 
-## 首次部署
+## Penyebaran Pertama
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/aozorae/muse-telegram-bridge)
 
-1. 登录 Cloudflare 并连接 GitHub。选择仓库和 Worker 名称，确认没有与已有服务重名。
-2. 在 D1 资源处创建空库，保留绑定名 `DB`。模板中的全零 UUID 仅为占位符，部署向导会将用户自己的资源信息写入生成的配置。无需在上游仓库填写账号 ID。
-3. 在部署页填写下表中的两个 Secret。若向导没有提示，可在 Worker 的 **Settings → Variables and Secrets** 中按 Secret 类型补齐并部署。不要将值放进仓库、构建日志或聊天。
-4. 确认部署命令为 `npm run deploy`。它会先按文件名依次应用 [迁移](../migrations)，成功后再发布 Worker 和静态面板。无需另行导入 SQL。
-5. 使用最终的 HTTPS 地址打开面板。若打算使用自定义域名，请先绑定域名，再从该域名连接机器人并复制 Muse 接入说明。
+1. Masuk ke Cloudflare dan hubungkan GitHub. Pilih repositori dan nama Worker, pastikan tidak bentrok dengan layanan yang sudah ada.
+2. Di bagian sumber daya D1 buat basis data kosong dan pertahankan nama binding `DB`. UUID serba nol di templat hanya penampung; panduan penyebaran akan menuliskan informasi sumber daya milik pengguna ke konfigurasi yang dihasilkan. Tidak perlu mengisi ID akun di repositori hulu.
+3. Isi dua Secret pada tabel di bawah di halaman penyebaran. Bila panduan tidak memintanya, lengkapi di **Settings → Variables and Secrets** pada Worker dengan tipe Secret lalu sebarkan. Jangan menaruh nilainya di repositori, log build, atau chat.
+4. Pastikan perintah penyebarannya `npm run deploy`. Perintah itu menerapkan [migrasi](../migrations) menurut urutan nama berkas, dan setelah berhasil menerbitkan Worker serta panel statis. Tidak perlu mengimpor SQL secara terpisah.
+5. Buka panel memakai alamat HTTPS final. Bila ingin memakai domain khusus, hubungkan domainnya dulu, lalu hubungkan bot dan salin panduan koneksi Muse dari domain itu.
 
-| Secret | 设置方式 | 注意事项 |
+| Secret | Cara Mengatur | Catatan |
 | --- | --- | --- |
-| `ADMIN_PASSWORD` | 密码管理器生成的高强度随机密码 | 面板登录使用。更换后已有会话失效 |
-| `BRIDGE_KEY` | 单独运行 `openssl rand -hex 32`，或使用密码管理器生成 64 位随机字符串 | 保护 Bot Token、Muse 密钥副本、Webhook 和私聊历史。与数据库分开备份，升级时保持不变 |
+| `ADMIN_PASSWORD` | Kata sandi acak kuat yang dibuat pengelola kata sandi | Dipakai masuk panel. Menggantinya membuat sesi yang ada tidak berlaku |
+| `BRIDGE_KEY` | Jalankan `openssl rand -hex 32` secara terpisah, atau buat string acak 64 karakter dengan pengelola kata sandi | Melindungi Token Bot, salinan kunci Muse, Webhook, dan riwayat chat pribadi. Cadangkan terpisah dari basis data dan pertahankan saat pembaruan |
 
-首次使用不需要设置 `BOT_TOKEN`、`WEBHOOK_SECRET` 或 `MUSE_KEY`。这三个环境变量仅供早期单机器人实例兼容使用。新机器人和助手均通过面板配置。
+Penggunaan pertama tidak perlu mengatur `BOT_TOKEN`, `WEBHOOK_SECRET`, atau `MUSE_KEY`. Ketiga variabel lingkungan itu hanya untuk kompatibilitas instans satu bot versi awal. Bot dan asisten baru semuanya dikonfigurasi lewat panel.
 
-## 命令行部署
+## Penyebaran Lewat Baris Perintah
 
-若已通过按钮部署，请在自己生成的仓库中维护配置，跳过以下建库步骤。手动部署请从全新克隆开始，使用 Node.js 24。
+Bila sudah menyebarkan lewat tombol, rawat konfigurasi di repositori hasil buatanmu sendiri dan lewati langkah pembuatan basis data di bawah. Penyebaran manual dimulai dari klon baru dengan Node.js 24.
 
 ```sh
 npm ci
@@ -30,7 +30,7 @@ npx wrangler login
 npx wrangler d1 create my-relay-db
 ```
 
-将 [wrangler.jsonc](../wrangler.jsonc) 复制为 `wrangler.local.jsonc`。在副本中设置自己的 Worker 名称，把唯一一个 `DB` 绑定的 `database_name` 和 `database_id` 改为刚创建的数据库信息。如果 Wrangler 询问是否自动改写原文件，选择否。下面每条命令都使用该副本，避免把个人配置提交到上游。
+Salin [wrangler.jsonc](../wrangler.jsonc) menjadi `wrangler.local.jsonc`. Di salinan itu atur nama Worker milikmu, lalu ubah `database_name` dan `database_id` pada satu-satunya binding `DB` menjadi informasi basis data yang baru dibuat. Bila Wrangler bertanya apakah berkas asal boleh ditulis ulang otomatis, pilih tidak. Semua perintah di bawah memakai salinan itu agar konfigurasi pribadi tidak terkirim ke hulu.
 
 ```sh
 npx wrangler d1 migrations apply DB --remote --config wrangler.local.jsonc
@@ -39,37 +39,37 @@ npx wrangler secret put ADMIN_PASSWORD --config wrangler.local.jsonc
 npx wrangler deploy --keep-vars --config wrangler.local.jsonc
 ```
 
-在 Secret 命令的交互提示里输入值。若提示 Worker 尚不存在，确认是自己选择的新名称后创建。只有本机开发使用 `.dev.vars`，线上请单独配置。
+Masukkan nilai pada prompt interaktif perintah Secret. Bila muncul pemberitahuan Worker belum ada, buat setelah memastikan itu nama baru pilihanmu sendiri. `.dev.vars` hanya untuk pengembangan di komputer sendiri; lingkungan produksi diatur terpisah.
 
-## 更新与备份
+## Pembaruan dan Cadangan
 
-- **按钮创建的实例** · 更新前备份 D1 和两项 Secret，合并上游修改时保留自己生成的 Worker 名称和 D1 绑定。Workers Builds 使用 `npm run deploy` 执行增量迁移和发布。
-- **命令行实例** · 更新代码和依赖后，用上文带 `--config` 的迁移和部署命令发布。已设置的 Secret 无需重复填写。
-- **早期手动执行 SQL 的实例** · 若没有相应的 `d1_migrations` 记录，不要对已有库直接应用完整迁移链。先在副本上核对现有表结构、历史迁移和备份，避免重复建表。原有项目可继续使用原部署方式。
-- **更换域名** · 在新地址登录，重新绑定各个机器人，并更新每个 Muse 的连接器目标和钩子。旧地址生成的说明不会自动切换。
+- **Instans dari tombol** · Cadangkan D1 dan dua Secret sebelum memperbarui; saat menggabungkan perubahan hulu, pertahankan nama Worker dan binding D1 hasil buatanmu. Workers Builds memakai `npm run deploy` untuk migrasi bertahap dan penerbitan.
+- **Instans baris perintah** · Setelah memperbarui kode dan dependensi, terbitkan dengan perintah migrasi dan penyebaran ber-`--config` di atas. Secret yang sudah diatur tidak perlu diisi ulang.
+- **Instans awal yang menjalankan SQL manual** · Bila tidak ada catatan `d1_migrations` yang sesuai, jangan langsung menerapkan seluruh rantai migrasi ke basis data yang sudah ada. Periksa dulu struktur tabel, migrasi lama, dan cadangan pada salinannya agar tabel tidak dibuat dobel. Proyek lama boleh tetap memakai cara penyebaran asalnya.
+- **Ganti domain** · Masuk di alamat baru, hubungkan ulang tiap bot, lalu perbarui tujuan konektor dan hook tiap Muse. Panduan yang dibuat dari alamat lama tidak berpindah otomatis.
 
-### 从首个开源版升级
+### Naik Versi dari Rilis Sumber Terbuka Pertama
 
-保留自己的 Worker 名称、数据库绑定和 Secret。通过上述更新流程依次应用 `0007_owner.sql` 和 `0008_private_context.sql`，再发布新版 Worker。全局账号初始未绑定，已清空的旧消息不会回填。升级后新完成的私聊将按 [私聊上下文](guide.md#私聊上下文) 的规则加密保留，请提前告知用户。
+Pertahankan nama Worker, binding basis data, dan Secret milikmu. Lewat alur pembaruan di atas terapkan `0007_owner.sql` lalu `0008_private_context.sql` secara berurutan, kemudian terbitkan Worker versi baru. Akun global awalnya belum terhubung, dan pesan lama yang sudah dibersihkan tidak diisi kembali. Chat pribadi yang selesai setelah pembaruan akan disimpan terenkripsi mengikuti aturan [konteks chat pribadi](guide.md#konteks-chat-pribadi), jadi beri tahu pengguna lebih dulu.
 
-如果使用独立配置文件，同步新版 [wrangler.jsonc](../wrangler.jsonc) 的 `triggers`。该定时器每 5 分钟清理过期私聊密文，并在每天 02:17 UTC 清理其他过期记录。Telegram 后台补查由 Muse 调度，需要重新复制面板接入说明给各 Muse 才能配置，更新 Worker 不会修改已有钩子。
+Bila memakai berkas konfigurasi terpisah, samakan `triggers` dengan [wrangler.jsonc](../wrangler.jsonc) versi baru. Penjadwal itu membersihkan teks sandi chat pribadi yang kedaluwarsa tiap 5 menit, dan catatan kedaluwarsa lain tiap hari pukul 02.17 UTC. Pemeriksaan ulang latar belakang Telegram dijadwalkan oleh Muse; panduan koneksi panel perlu disalin ulang ke tiap Muse agar bisa dikonfigurasi, dan memperbarui Worker tidak mengubah hook yang sudah ada.
 
-## 常见问题
+## Pertanyaan yang Sering Diajukan
 
-**能登录但看不到任何机器人，正常吗？**
+**Bisa masuk tetapi tidak melihat bot apa pun, apakah normal?**
 
-新库没有预设账号、机器人或助手。点击左下角「Telegram 机器人」，使用自己的 BotFather Token 连接第一只机器人。若已有实例突然变空，先核对 D1 绑定，不要重复绑定机器人。
+Basis data baru tidak punya akun, bot, atau asisten bawaan. Klik "Telegram Bot" di kiri bawah dan hubungkan bot pertama memakai Token BotFather milikmu. Bila instans yang sudah ada tiba-tiba kosong, periksa binding D1 dulu dan jangan menghubungkan bot berulang kali.
 
-**登录提示缺少配置，或返回 503。**
+**Masuk menampilkan konfigurasi kurang, atau mengembalikan 503.**
 
-核对两项运行时 Secret 已设置且生效、D1 绑定名为 `DB`，以及部署日志中的迁移是否成功。检查生成的仓库是否还留着全零数据库 ID。
+Periksa dua Secret runtime sudah diatur dan berlaku, nama binding D1 adalah `DB`, dan migrasi di log penyebaran berhasil. Periksa juga apakah repositori hasil buatan masih menyimpan ID basis data serba nol.
 
-**机器人收到了消息，Muse 却没有回复。**
+**Bot menerima pesan, tetapi Muse tidak membalas.**
 
-先核对白名单和私聊 / 群聊范围。若待处理数量上升，检查钩子、连接器的目标域名及密钥。无密钥检测 `/v1/ready` 不更新「最近轮询」。只有处理任务使用凭据调用 `/v1/poll` 才会领取消息。可用 `/v1/check` 核对检测编号和凭据，详见 [接入协议](../Muse接入说明.md)。
+Periksa dulu daftar putih dan cakupan chat pribadi / grup. Bila jumlah menunggu naik, periksa hook, domain tujuan konektor, dan kuncinya. Deteksi tanpa kunci `/v1/ready` tidak memperbarui "Polling Terakhir". Hanya tugas pemrosesan yang memakai kredensial memanggil `/v1/poll` yang akan mengambil pesan. `/v1/check` bisa dipakai memeriksa nomor deteksi dan kredensial; lihat [protokol koneksi](../Muse接入说明.md).
 
-**如何报告故障？**
+**Bagaimana melaporkan kerusakan?**
 
-提交 Issue 时附上复现步骤、错误码和脱敏的日志片段。请遮盖令牌、接入密钥、Cookie、检测编号、真实聊天内容及用户标识。
+Saat membuat Issue, sertakan langkah reproduksi, kode kesalahan, dan potongan log yang sudah disamarkan. Tutupi token, kunci koneksi, Cookie, nomor deteksi, isi chat asli, dan penanda pengguna.
 
-参考 [Cloudflare 部署按钮](https://developers.cloudflare.com/workers/platform/deploy-buttons/) · [D1 迁移](https://developers.cloudflare.com/d1/reference/migrations/) · [Worker Secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
+Referensi [tombol penyebaran Cloudflare](https://developers.cloudflare.com/workers/platform/deploy-buttons/) · [migrasi D1](https://developers.cloudflare.com/d1/reference/migrations/) · [Worker Secrets](https://developers.cloudflare.com/workers/configuration/secrets/)

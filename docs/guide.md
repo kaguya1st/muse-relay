@@ -1,104 +1,104 @@
-# Muse Relay 使用指南
+# Panduan Penggunaan Muse Relay
 
-[返回首页](../README.md) · [部署与维护](./deployment.md) · [接入协议](../Muse接入说明.md)
+[Kembali ke beranda](../README.md) · [Penyebaran dan Pemeliharaan](./deployment.md) · [Protokol Koneksi](../Muse接入说明.md)
 
-一个管理员可以维护所有机器人。请把管理密码和助手的接入密钥分开保管，每个助手只使用自己的密钥。
+Satu admin bisa merawat semua bot. Simpan kata sandi admin dan kunci koneksi asisten secara terpisah; tiap asisten hanya memakai kuncinya sendiri.
 
-## 个人聊天和客服共用一个机器人
+## Chat Pribadi dan Layanan Pelanggan Berbagi Satu Bot
 
-1. 保持「私人助手」的私聊模式为「仅白名单用户」，填写自己的 Telegram 数字用户 ID。原版升级时自动保留旧白名单。
-2. 点击「新建 Muse」，名称填「用户反馈」，选择同一个 Telegram 机器人，私聊选「所有用户」，群聊选「关闭」。点击「使用反馈客服模板」，按实际产品编辑后创建。
-3. 打开「接入说明」，直接复制带有检测编号的说明给对应 Muse。若未显示编号且托管钩子无法使用凭据，请先点「开启无密钥检测」。点「查看接入密钥」后单独复制密钥，填入安全凭据管理。
-4. 请对应 Muse 验证连接器并配置 5 秒快速钩子和 5 分钟后台补查。核对两项任务的启用状态和下次补查时间。面板「最近轮询」仅统计鉴权领取请求，空闲检测没有记录属正常。
-5. 自己私聊优先匹配私人助手，其他人私聊交给客服。若同一人需要分别私聊两只助手，通过「Telegram 机器人」连接第二个 Bot，再为它新建 Muse。
+1. Pertahankan mode chat pribadi "Asisten Pribadi" pada "Hanya Pengguna Daftar Putih" dan isi ID pengguna Telegram numerik milikmu. Saat naik versi dari versi lama, daftar putih lama dipertahankan otomatis.
+2. Klik "Muse Baru", isi nama "Umpan Balik Pengguna", pilih Bot Telegram yang sama, chat pribadi pilih "Semua Pengguna", grup pilih "Nonaktif". Klik "Gunakan Templat Layanan Umpan Balik", sunting sesuai produk sebenarnya, lalu buat.
+3. Buka "Panduan Koneksi" dan salin langsung panduan yang memuat nomor deteksi ke Muse terkait. Bila nomor tidak tampil dan hook terkelola tidak bisa memakai kredensial, klik dulu "Aktifkan Deteksi Tanpa Kunci". Klik "Lihat Kunci Koneksi", salin kuncinya secara terpisah, lalu masukkan ke pengelolaan kredensial yang aman.
+4. Minta Muse terkait memverifikasi konektor dan mengonfigurasi hook cepat 5 detik serta pemeriksaan ulang latar belakang 5 menit. Periksa status aktif kedua tugas dan waktu pemeriksaan ulang berikutnya. "Polling Terakhir" di panel hanya menghitung permintaan pengambilan terautentikasi; deteksi saat diam tidak tercatat itu normal.
+5. Chat pribadi darimu diprioritaskan cocok dengan asisten pribadi, chat pribadi orang lain diserahkan ke layanan pelanggan. Bila orang yang sama perlu chat pribadi terpisah dengan dua asisten, hubungkan Bot kedua lewat "Telegram Bot", lalu buat Muse baru untuk bot itu.
 
-客服模板引导用户补充反馈并确认摘要。项目不自动建工单。若需归档，请在客服 Muse 单独配置经过授权的反馈存储工具。公开前应限制其可用账户、文件和操作权限，避免使用拥有私人资料访问权限的助手服务陌生人。
+Templat layanan pelanggan memandu pengguna melengkapi umpan balik dan mengonfirmasi ringkasan. Proyek ini tidak otomatis membuat tiket. Bila perlu pengarsipan, konfigurasikan alat penyimpanan umpan balik yang berizin secara terpisah di Muse layanan pelanggan. Sebelum dibuka ke publik, batasi akun, berkas, dan izin operasi yang bisa dipakainya; jangan memakai asisten yang punya akses data pribadi untuk melayani orang asing.
 
-## 私聊上下文
+## Konteks Chat Pribadi
 
-用户消息和最终回复算一轮。每满 12 轮，Worker 将这一批问答压缩为摘要，保留最后 2 轮原文。第 13 轮会收到摘要和第 11、12 轮原文，第 24 轮结束时再压缩第 13 至 24 轮。进度和重复提交不计数。不同 Muse、用户、话题和全局账号权限会话相互隔离。
+Pesan pengguna dan balasan akhir dihitung satu putaran. Setiap genap 12 putaran, Worker memadatkan kelompok tanya-jawab itu menjadi ringkasan dan mempertahankan teks asli 2 putaran terakhir. Putaran ke-13 menerima ringkasan serta teks asli putaran ke-11 dan ke-12; saat putaran ke-24 selesai, putaran ke-13 sampai ke-24 dipadatkan lagi. Kemajuan dan pengiriman ulang tidak dihitung. Muse, pengguna, topik, dan sesi izin akun global yang berbeda saling terpisah.
 
-快速钩子与后台补查都要透传 `job.private_summary`、`job.private_context` 和 `job.summarize_private`。需要摘要时，Muse 在 done 事件中单独提交，Telegram 不会收到额外消息。如果连接器未返回有效摘要，Worker 会从各轮问答提取关键句。
+Hook cepat dan pemeriksaan ulang latar belakang sama-sama harus meneruskan `job.private_summary`, `job.private_context`, dan `job.summarize_private`. Bila ringkasan dibutuhkan, Muse mengirimkannya terpisah pada peristiwa done dan Telegram tidak menerima pesan tambahan. Bila konektor tidak mengembalikan ringkasan yang sah, Worker mengambil kalimat kunci dari tiap putaran tanya-jawab.
 
-任务完成后，Worker 用 `BRIDGE_KEY` 加密保存双方完整正文和附件类型。引用、附件原件、文件标识、进度和工具列表不单独进入历史。每次最多提供 12 轮原文和最近 3 批摘要，每批最多 1200 字。原文从该轮完成时起算，摘要从该批首轮完成时起算，满 24 小时即停止返回。Worker 每 5 分钟清理过期密文。历史不进入群聊或管理面板，D1 备份留存另计。向公众开放前请告知用户数据用途和保留期限。
+Setelah tugas selesai, Worker menyimpan teks lengkap kedua pihak dan jenis lampiran secara terenkripsi memakai `BRIDGE_KEY`. Kutipan, berkas lampiran asli, penanda berkas, kemajuan, dan daftar alat tidak masuk riwayat secara terpisah. Setiap kali paling banyak disediakan teks asli 12 putaran dan ringkasan 3 kelompok terakhir, tiap kelompok maksimal 1200 karakter. Teks asli dihitung sejak putaran itu selesai, ringkasan sejak putaran pertama kelompok itu selesai; setelah 24 jam keduanya berhenti dikembalikan. Worker membersihkan teks sandi kedaluwarsa tiap 5 menit. Riwayat tidak masuk chat grup atau panel admin; retensi cadangan D1 dihitung terpisah. Sebelum dibuka ke publik, beri tahu pengguna tujuan data dan masa simpannya.
 
-## 后台补查
+## Pemeriksaan Ulang Latar Belakang
 
-复制面板的「接入说明」给对应 Muse，它会按说明更新已有任务，缺少时新建。只需更新补查时，可单独发送 [后台补查指令](../Muse后台补查.md)。补查使用 Muse 平台的周期任务，按 5 分钟一次计算，每个账号每天调度 288 次，空闲也可能消耗额度。实际间隔和后台权限以 Muse 的配置结果为准。
+Salin "Panduan Koneksi" panel ke Muse terkait; panduan itu memperbarui tugas yang sudah ada dan membuat yang belum ada. Bila hanya pemeriksaan ulang yang perlu diperbarui, kirim terpisah [perintah pemeriksaan ulang latar belakang](../Muse后台补查.md). Pemeriksaan ulang memakai tugas berkala platform Muse, dihitung sekali tiap 5 menit, tiap akun dijadwalkan 288 kali sehari, dan saat diam pun bisa memakai kuota. Interval sebenarnya dan izin latar belakang mengikuti hasil konfigurasi Muse.
 
-配置期间不领取消息。启用前先验证后台命令能返回结果。若命令转入后台，用 `process.poll` 等待原进程，领取结果未知时本轮不再领取。若验证失败，保留快速钩子并暂停补查。
+Selama konfigurasi tidak ada pesan yang diambil. Sebelum mengaktifkan, verifikasi dulu perintah latar belakang bisa mengembalikan hasil. Bila perintah berpindah ke latar belakang, tunggu proses asal dengan `process.poll`; bila hasil pengambilan tidak diketahui, putaran ini tidak mengambil lagi. Bila verifikasi gagal, pertahankan hook cepat dan jeda pemeriksaan ulang.
 
-验收时关闭所有 Muse 网页，等待至少两个调度周期，然后私聊机器人。记录收发时间，再查 Muse 运行记录，确认是快速钩子还是补查处理了消息。空领取也可能更新「最近轮询」，请以实际收到的回复为准。
+Saat penerimaan, tutup semua halaman Muse, tunggu minimal dua siklus penjadwalan, lalu chat pribadi ke bot. Catat waktu kirim-terima, lalu periksa catatan jalan Muse untuk memastikan pesan diproses hook cepat atau pemeriksaan ulang. Pengambilan kosong pun bisa memperbarui "Polling Terakhir", jadi jadikan balasan yang benar-benar diterima sebagai patokan.
 
-## 管理接入密钥
+## Mengelola Kunci Koneksi
 
-登录后选择「我的 Muse」→ 对应助手 →「运行与密钥」→「查看、复制或修改」。可以复制当前密钥，设置 16 至 128 位的独立密钥，或选择「随机重置」。修改和重置都会立即使旧密钥失效，需要同步更新该 Muse 的连接器。复制接入说明不会带上密钥。
+Setelah masuk, pilih "Muse Saya" → asisten terkait → "Status & Kunci" → "Lihat, Salin, atau Ubah". Kamu bisa menyalin kunci saat ini, mengatur kunci tersendiri 16 sampai 128 karakter, atau memilih "Reset Acak". Mengubah dan mereset sama-sama langsung membuat kunci lama tidak berlaku, jadi konektor Muse itu harus diperbarui bersamaan. Menyalin panduan koneksi tidak ikut membawa kunci.
 
-旧版仅保存摘要的助手，在下次用原密钥通过鉴权时自动补存加密副本。在此之前无法显示原文，仍可继续使用旧密钥。若原密钥已丢失且没有正在工作的连接器，可修改或随机重置。原私人助手仍在使用环境变量时可直接查看。
+Asisten versi lama yang hanya menyimpan ringkasan kunci akan otomatis dilengkapi salinan terenkripsi saat berikutnya lolos autentikasi memakai kunci asal. Sebelum itu teks aslinya tidak bisa ditampilkan, tetapi kunci lama tetap bisa dipakai. Bila kunci asal hilang dan tidak ada konektor yang sedang bekerja, ubah atau reset acak. Asisten pribadi lama yang masih memakai variabel lingkungan bisa dilihat langsung.
 
-## 钩子无法使用密钥时
+## Bila Hook Tidak Bisa Memakai Kunci
 
-新建 Muse 默认开启无密钥检测，已有 Muse 保持原设置。每次开启生成随机公开编号。知道编号的人可以推断该助手的队列活动，无法读取内容、领取任务或提交事件。关闭检测使编号失效，重新开启后要重新复制说明。重置接入密钥不会更改检测编号。
+Muse baru secara bawaan mengaktifkan deteksi tanpa kunci; Muse yang sudah ada mempertahankan pengaturan asalnya. Setiap pengaktifan membuat nomor publik acak. Orang yang tahu nomor itu bisa menyimpulkan aktivitas antrean asisten tersebut, tetapi tidak bisa membaca isi, mengambil tugas, atau mengirim peristiwa. Menonaktifkan deteksi membuat nomor tidak berlaku; setelah diaktifkan lagi panduan harus disalin ulang. Mereset kunci koneksi tidak mengubah nomor deteksi.
 
-1. 处理任务使用固定域名的安全连接器，带 Bearer 凭据 POST `/v1/check`，正文含 `signal_id`。验证密钥与编号是否匹配，不会领取任务。若后台任务不能自动使用该连接器，仍无法无人值守接入。
-2. 托管钩子每 5 秒无凭据 POST `/v1/ready`，正文只含 `signal_id`，只返回布尔值 `ready`。该请求只读，不刷新输入状态。空闲时静默，dry run 不唤醒。
-3. 有候选任务时唤醒一次处理任务，通过连接器调用 `/v1/poll` 和 `/v1/event`。唤醒到实际领取之间可能出现重复唤醒，空结果直接结束。任务以租约为准。进度可以分阶段发送，也可直接完成。详细协议见 [Muse 接入说明](../Muse接入说明.md)。
+1. Tugas pemrosesan memakai konektor aman berdomain tetap, dengan kredensial Bearer POST `/v1/check` dan isi memuat `signal_id`. Ini memverifikasi kunci dan nomor cocok, tanpa mengambil tugas. Bila tugas latar belakang tidak bisa memakai konektor itu otomatis, koneksi tanpa pengawasan tetap tidak bisa dilakukan.
+2. Hook terkelola tiap 5 detik POST `/v1/ready` tanpa kredensial, isinya hanya `signal_id`, dan hanya mengembalikan boolean `ready`. Permintaan itu hanya membaca dan tidak menyegarkan status mengetik. Saat diam ia senyap, dry run tidak membangunkannya.
+3. Bila ada tugas kandidat, bangunkan tugas pemrosesan sekali, lalu lewat konektor panggil `/v1/poll` dan `/v1/event`. Antara bangun dan pengambilan sebenarnya bisa muncul bangun ganda; hasil kosong langsung selesai. Tugas mengikuti sewa (lease). Kemajuan bisa dikirim bertahap atau langsung diselesaikan. Protokol lengkap lihat [Panduan Koneksi Muse](../Muse接入说明.md).
 
-## 匹配顺序
+## Urutan Pencocokan
 
-- 先限定接收消息的机器人。每个 Muse 只能绑定一个机器人，建好后不可换绑，避免旧任务由错误的机器人发送。一个机器人可供多个 Muse 使用。
-- 「我的 Muse」分别设置资料与角色、访问与附件、运行与密钥。私聊和群聊可选择关闭、白名单或公开。名单是用户 ID，可按群名限制范围。群聊默认通过提及或回复触发，也可按群开启全部群消息。
-- 先排除暂停、不符合会话类型、群范围或用户身份的规则。其余按指定群优先、白名单优先、优先级数字大者优先、先创建者优先，依次选出一个 Muse。暂停会让其他匹配规则接收新消息。已入队的任务保持原归属，恢复后可继续处理。修改提示词对下一次领取生效。
-- 忽略匿名身份、编辑消息和桥内机器人回声。外部机器人仅在全消息模式下参与。附件默认关闭，带说明的媒体只处理说明文字。每次领取带独立的 system_prompt、正文 text、引用 quoted、会话标识 session_id。
-- 以机器人 ID 和 Telegram update_id 去重，每个 Muse 按聊天顺序领取。任务租约 240 秒，最多尝试 5 次。同一任务用 seq 去重编辑，Telegram 发送与 D1 写入之间若发生中断仍可能重复投递。每天 02:17 UTC 清理完成超过 48 小时的记录及过期超过 7 天的未完成记录。D1 备份保留策略另计。
+- Batasi dulu bot penerima pesan. Tiap Muse hanya bisa terhubung ke satu bot dan setelah dibuat tidak bisa ganti hubungan, agar tugas lama tidak dikirim bot yang salah. Satu bot bisa dipakai banyak Muse.
+- "Muse Saya" mengatur profil dan peran, akses dan lampiran, serta status dan kunci secara terpisah. Chat pribadi dan grup bisa dipilih nonaktif, daftar putih, atau publik. Daftarnya berupa ID pengguna dan bisa dibatasi menurut nama grup. Chat grup secara bawaan terpicu lewat sebutan atau balasan, dan bisa diatur per grup menerima semua pesan grup.
+- Singkirkan dulu aturan yang dijeda, tidak sesuai jenis sesi, cakupan grup, atau identitas pengguna. Sisanya dipilih satu Muse menurut urutan: grup yang ditunjuk didahulukan, daftar putih didahulukan, angka prioritas lebih besar didahulukan, lalu yang dibuat lebih dulu didahulukan. Menjeda membuat aturan cocok lain menerima pesan baru. Tugas yang sudah mengantre mempertahankan kepemilikan asalnya dan bisa dilanjutkan setelah dipulihkan. Mengubah prompt berlaku pada pengambilan berikutnya.
+- Abaikan identitas anonim, pesan suntingan, dan gema bot di dalam jembatan. Bot luar hanya ikut pada mode semua pesan. Lampiran bawaan-nya nonaktif; media berpenjelasan hanya diproses teks penjelasannya. Tiap pengambilan membawa system_prompt, teks isi text, kutipan quoted, dan penanda sesi session_id tersendiri.
+- Deduplikasi memakai ID bot dan update_id Telegram; tiap Muse mengambil menurut urutan chat. Sewa tugas 240 detik, maksimal 5 kali percobaan. Tugas yang sama dideduplikasi suntingannya memakai seq; bila terjadi gangguan antara pengiriman Telegram dan penulisan D1, pengiriman ganda masih mungkin terjadi. Tiap hari pukul 02.17 UTC catatan yang selesai lebih dari 48 jam dan catatan belum selesai yang kedaluwarsa lebih dari 7 hari dibersihkan. Kebijakan retensi cadangan D1 dihitung terpisah.
 
-## 群聊设置
+## Pengaturan Grup
 
-1. 用「接入说明」更新各 Muse 的托管钩子，使之理解群消息、讨论任务和静默完成。无需换密钥。先确定助手的群聊访问范围，公开群聊请使用没有私人文件和账号操作权限的助手。
-2. 打开「群聊设置」，点击「探测群聊」。Worker 从已有配置、迁移时仍保留的任务、群消息和入退群通知收集群号。探测逐一查询机器人的身份、发言、图片、文档和普通消息读取权限。对接收地址匹配的旧机器人补订 `my_chat_member`，不更换接收地址，不发群消息。权限变化后可点「刷新权限」。
-3. Telegram Bot API 没有完整的历史入群列表。漏掉的群可在群里发 `/muse_scan@机器人用户名` 后重新探测，或直接输入群 ID 查找。识别命令不触发 Muse。
-4. 在群名下选择「自由接话」或「自动讨论」，勾选助手。选「全部群消息」后，普通聊天无需 @。确保至少一个参与机器人是管理员，或在 BotFather 关闭群隐私模式并重新入群。若还要接收桥外机器人消息，请检查 [Telegram 的 Bot 间通信设置](https://core.telegram.org/bots/features#bot-to-bot-communication)。只有 Telegram 实际投递的桥外消息才可见。
+1. Perbarui hook terkelola tiap Muse memakai "Panduan Koneksi" agar memahami pesan grup, tugas diskusi, dan penyelesaian senyap. Tidak perlu ganti kunci. Tentukan dulu cakupan akses grup asisten; untuk grup publik gunakan asisten tanpa izin berkas pribadi dan operasi akun.
+2. Buka "Pengaturan Grup", klik "Deteksi Grup". Worker mengumpulkan nomor grup dari konfigurasi yang ada, tugas yang masih tersisa saat migrasi, pesan grup, dan pemberitahuan masuk-keluar grup. Deteksi memeriksa satu per satu identitas bot, izin bicara, gambar, dokumen, dan membaca pesan biasa. Untuk bot lama yang alamat penerimanya cocok, langganan `my_chat_member` dilengkapi tanpa mengganti alamat penerima dan tanpa mengirim pesan grup. Setelah izin berubah, klik "Muat Ulang Izin".
+3. Bot API Telegram tidak punya daftar lengkap riwayat masuk grup. Grup yang terlewat bisa dideteksi ulang setelah mengirim `/muse_scan@nama_pengguna_bot` di grup, atau langsung masukkan ID grup untuk mencari. Perintah pengenalan tidak memicu Muse.
+4. Di bawah nama grup pilih "Respons Bebas" atau "Diskusi Otomatis", lalu centang asisten. Setelah memilih "Semua pesan grup", chat biasa tidak perlu @. Pastikan minimal satu bot peserta adalah admin, atau matikan mode privasi grup di BotFather lalu masuk grup lagi. Bila juga ingin menerima pesan bot di luar jembatan, periksa [pengaturan komunikasi antar-Bot Telegram](https://core.telegram.org/bots/features#bot-to-bot-communication). Hanya pesan luar jembatan yang benar-benar dikirim Telegram yang terlihat.
 
-「独立回复」保留原有的点名分流。「自由接话」允许参与者互看，普通消息优先交给本群值班的 Muse，未设群管时交给最先接到它的合格助手，助手可跳过。「自动讨论」在首答后按列表次序轮换，包含首答共 2 至 6 次，10 分钟内结束。每次重新检查发起人白名单、参与范围和发言权限。中途静默完成会结束这一轮。保存群设置会取消等待接话的任务，已经发出的内容保留。桥外机器人只有在同一话题前一条收录的群消息来自近 10 分钟内的真人时才可触发单次回复，不开启新讨论。
+"Balas Mandiri" mempertahankan pembagian sebutan yang lama. "Respons Bebas" mengizinkan peserta saling melihat; pesan biasa diprioritaskan ke Muse bertugas di grup ini, dan bila tidak ada moderator grup, ke asisten memenuhi syarat pertama yang menerimanya; asisten boleh melewati. "Diskusi Otomatis" setelah jawaban pertama bergilir menurut urutan daftar, termasuk jawaban pertama total 2 sampai 6 kali, selesai dalam 10 menit. Tiap kali daftar putih pemrakarsa, cakupan peserta, dan izin bicara diperiksa ulang. Penyelesaian senyap di tengah mengakhiri putaran itu. Menyimpan pengaturan grup membatalkan tugas yang menunggu respons; isi yang sudah terkirim dipertahankan. Bot luar jembatan hanya bisa memicu satu balasan bila pesan grup tercatat sebelumnya di topik yang sama berasal dari manusia asli dalam 10 menit terakhir, dan tidak membuka diskusi baru.
 
-共享仅限同群、同话题。D1 保存参与者最终正文前 1500 个 Unicode 码点和附件类型，领取时附上其他参与者近 6 小时最多 8 条回复。「全部群消息」还会记录获准接收的群消息摘录、发送者标识和姓名，最多附上近 6 小时 20 条，按接收助手的白名单过滤。其他人的公开发言可能进入当前任务，请先让群成员了解数据用途。关闭全消息时删除该群的输入历史，每天清理过期摘录，备份留存另计。文件原件、进度、工具列表和私聊不进入共享记录。
+Berbagi hanya terbatas pada grup dan topik yang sama. D1 menyimpan 1500 titik kode Unicode pertama teks akhir peserta dan jenis lampiran; saat pengambilan dilampirkan maksimal 8 balasan peserta lain dalam 6 jam terakhir. "Semua pesan grup" juga mencatat cuplikan pesan grup yang diizinkan diterima, penanda pengirim, dan nama, maksimal melampirkan 20 pesan dalam 6 jam terakhir, disaring menurut daftar putih asisten penerima. Ucapan publik orang lain bisa masuk tugas saat ini, jadi beri tahu anggota grup tujuan datanya lebih dulu. Menonaktifkan semua pesan menghapus riwayat masukan grup itu; cuplikan kedaluwarsa dibersihkan tiap hari dan retensi cadangan dihitung terpisah. Berkas asli, kemajuan, daftar alat, dan chat pribadi tidak masuk catatan berbagi.
 
-## 全局最高权限账号
+## Akun Izin Tertinggi Global
 
-1. 私聊已连接的机器人发送 `/muse_id`，核对自己的 Telegram 数字用户 ID 和绑定状态。
-2. 在「群聊设置」→「全局权限」填写一个数字用户 ID，核对后保存。默认未绑定，清空保存即可解除。所有机器人共用这项设置。绑定用户无需担任群管理员，即可在机器人有相应权限的群里发令。
-3. 回复目标成员的消息发送 `/ban`、`/mute` 或 `/delete`，也可发送「封禁他」「禁言他」「删除这条消息」。封禁和禁言还支持直接指定数字 ID，如 `/mute 123456789`。多机器人群建议用 `/ban@机器人用户名`。
+1. Chat pribadi ke bot yang terhubung dan kirim `/muse_id`, periksa ID pengguna Telegram numerikmu dan status hubungannya.
+2. Di "Pengaturan Grup" → "Izin Global" isi satu ID pengguna numerik, periksa, lalu simpan. Bawaan-nya belum terhubung; kosongkan dan simpan untuk melepas. Semua bot berbagi pengaturan ini. Pengguna terhubung tidak perlu jadi admin grup untuk memberi perintah di grup tempat bot punya izin terkait.
+3. Balas pesan anggota target lalu kirim `/ban`, `/mute`, atau `/delete`, atau kirim "blokir dia", "bisukan dia", "hapus pesan ini". Blokir dan bisukan juga mendukung penunjukan ID numerik langsung, misalnya `/mute 123456789`. Untuk grup banyak bot disarankan memakai `/ban@nama_pengguna_bot`.
 
-指令由 Worker 直接处理，无需启用智能群管。只处理 10 分钟内本人发出的指令，并核验机器人权限和目标身份。禁言仅限超级群，持续 1 小时。**超级群封禁会清除该成员的历史消息，解封无法恢复。** 操作记录在「智能群管」→「近期操作」中查看。
+Perintah diproses langsung oleh Worker, tidak perlu mengaktifkan moderasi cerdas. Hanya perintah yang dikirim sendiri dalam 10 menit yang diproses, dengan verifikasi izin bot dan identitas target. Membisukan hanya untuk supergrup, berlangsung 1 jam. **Memblokir di supergrup membersihkan pesan lama anggota itu dan membuka blokir tidak bisa memulihkannya.** Catatan operasi dilihat di "Moderasi Cerdas" → "Operasi Terkini".
 
-普通任务通过 `job.is_owner` 标识本人。昵称、引用、转发和历史不能授予权限。变更绑定后，尚未领取的旧任务不会获得原权限，已经领取的任务和已提交的命令不会撤回。
+Tugas biasa menandai pemilik lewat `job.is_owner`. Nama panggilan, kutipan, terusan, dan riwayat tidak bisa memberi izin. Setelah hubungan diubah, tugas lama yang belum diambil tidak memperoleh izin asal; tugas yang sudah diambil dan perintah yang sudah dikirim tidak ditarik kembali.
 
-## 本群规则与智能群管
+## Aturan Grup Ini dan Moderasi Cerdas
 
-在「群聊设置」选中群聊，打开「提示词与群规」。例如，摄影群可要求优先点评构图，允许分享作品链接，删除明确的刷单广告。系统在领取任务时合并助手角色、本群提示词和本群群规。两个群字段各限 6000 字，独立回复和自动讨论同样生效。群名由 Telegram 提供，按数字群 ID 区分同名群，私聊不加载群配置。
+Di "Pengaturan Grup" pilih grup, buka "Prompt & Peraturan Grup". Misalnya grup fotografi bisa meminta penilaian komposisi diprioritaskan, mengizinkan berbagi tautan karya, dan menghapus iklan pesanan palsu yang jelas. Sistem saat pengambilan tugas menggabungkan peran asisten, prompt grup ini, dan aturan grup ini. Dua kolom grup masing-masing dibatasi 6000 karakter, dan berlaku juga untuk balas mandiri serta diskusi otomatis. Nama grup disediakan Telegram dan grup bernama sama dibedakan menurut ID grup numerik; chat pribadi tidak memuat konfigurasi grup.
 
-智能群管默认关闭。需要时按以下步骤启用。
+Moderasi cerdas bawaan-nya nonaktif. Bila dibutuhkan, aktifkan dengan langkah berikut.
 
-1. 在 Telegram 将对应机器人设为管理员，按需授予删除消息或限制成员权限。在面板刷新本群权限，开启「全部群消息」，选中参与助手。
-2. 在群规中写明违规条件、例外和处理方式。用面板的「接入说明」更新这位 Muse 的托管钩子，确保它能返回 `moderate` 事件。
-3. 在「智能群管」选一位值班 Muse，逐项授权并保存。可选删除当前消息、禁言当前发言人 1 小时（仅超级群）、封禁当前发言人。建议先只开删除，确认判断稳定后再扩大权限。[Telegram 在超级群封禁时会一并删除该成员的历史消息](https://core.telegram.org/bots/api#banchatmember)，解封不能恢复。普通群会移出该成员。
+1. Di Telegram jadikan bot terkait admin dan beri izin hapus pesan atau batasi anggota sesuai kebutuhan. Di panel muat ulang izin grup ini, aktifkan "Semua pesan grup", dan pilih asisten peserta.
+2. Tuliskan syarat pelanggaran, pengecualian, dan cara penanganan di aturan grup. Perbarui hook terkelola Muse ini memakai "Panduan Koneksi" panel, pastikan ia bisa mengembalikan peristiwa `moderate`.
+3. Di "Moderasi Cerdas" pilih satu Muse bertugas, beri izin satu per satu, lalu simpan. Pilihan: hapus pesan saat ini, bisukan pembicara saat ini 1 jam (hanya supergrup), blokir pembicara saat ini. Disarankan mulai dari hapus saja, dan perluas izin setelah penilaiannya stabil. [Telegram saat memblokir di supergrup ikut menghapus pesan lama anggota itu](https://core.telegram.org/bots/api#banchatmember), membuka blokir tidak bisa memulihkannya. Grup biasa akan mengeluarkan anggota itu.
 
-是否违规由 Muse 判断，存在误判风险。Worker 复核群配置、访问范围、租约、机器人实时权限和目标身份。仅允许处理 10 分钟内入队的真人消息，保护群主、管理员、机器人及已受限成员。每条消息最多执行一个管理动作，执行后不再自动接话。点名或回复其他机器人的消息仍按原路径分流，白名单以外、Telegram 未投递、匿名身份及不支持的消息不会自动审核。
+Pelanggaran atau bukan dinilai Muse dan ada risiko salah nilai. Worker memeriksa ulang konfigurasi grup, cakupan akses, sewa, izin bot secara real-time, dan identitas target. Hanya pesan manusia asli yang mengantre dalam 10 menit yang boleh diproses; pemilik grup, admin, bot, dan anggota yang sudah dibatasi dilindungi. Tiap pesan maksimal menjalankan satu tindakan moderasi, dan setelah dijalankan tidak lagi merespons bebas otomatis. Pesan yang menyebut atau membalas bot lain tetap dibagi menurut jalur asal; yang di luar daftar putih, tidak dikirim Telegram, beridentitas anonim, dan tidak didukung tidak diaudit otomatis.
 
-「近期操作」显示最近 30 条尝试。记录群号、消息号、用户 ID、助手名、操作、理由、时间和结果，每天清理超过 30 天的记录。执行前先登记，结果未确认时不会自动重复处罚，请在 Telegram 核实。关闭智能群管可以保留群提示词和群规。
+"Operasi Terkini" menampilkan 30 percobaan terakhir. Dicatat nomor grup, nomor pesan, ID pengguna, nama asisten, operasi, alasan, waktu, dan hasil; catatan lebih dari 30 hari dibersihkan tiap hari. Didaftarkan sebelum dijalankan; bila hasil belum terkonfirmasi, hukuman tidak diulang otomatis, periksa di Telegram. Menonaktifkan moderasi cerdas bisa mempertahankan prompt dan aturan grup.
 
-## 附件收发
+## Kirim-Terima Lampiran
 
-更新对应的 Muse 钩子后，按需在「访问与附件」里开启「附件收发」。私聊和全消息群可直接发附件。点名模式请在说明中 @ 本 Bot，或用附件回复本 Bot。支持照片、文档、视频、音频、语音和动画，接收上限 20 MiB。每条 Telegram 消息独立处理，不合并相册。每次完成任务可发送一张图片或一个文档，最大 8 MiB。
+Setelah memperbarui hook Muse terkait, aktifkan "Kirim & Terima Lampiran" di "Akses & Lampiran" sesuai kebutuhan. Chat pribadi dan grup semua pesan bisa langsung mengirim lampiran. Mode sebutan: sebut @ Bot ini di penjelasan, atau balas Bot ini memakai lampiran. Mendukung foto, dokumen, video, audio, suara, dan animasi; batas terima 20 MiB. Tiap pesan Telegram diproses terpisah, album tidak digabung. Tiap penyelesaian tugas bisa mengirim satu gambar atau satu dokumen, maksimal 8 MiB.
 
-Worker 只向当前任务的 Muse 提供附件元数据和限时下载接口，文件内容不写入 D1。任务完成后清空输入和 Telegram 文件标识。发送时复用原聊天、话题和回复目标，附件与文字分开发送。Telegram 已接收而 D1 尚未记下消息 ID 时若发生中断，重试仍可能重复发送。见 [Muse 接入说明](../Muse接入说明.md)。
+Worker hanya menyediakan metadata lampiran dan antarmuka unduh berjangka waktu kepada Muse tugas saat ini; isi berkas tidak ditulis ke D1. Setelah tugas selesai masukan dan penanda berkas Telegram dibersihkan. Saat mengirim, chat, topik, dan target balasan asal dipakai ulang; lampiran dan teks dikirim terpisah. Bila Telegram sudah menerima tetapi D1 belum mencatat ID pesan lalu terjadi gangguan, percobaan ulang masih bisa mengirim ganda. Lihat [Panduan Koneksi Muse](../Muse接入说明.md).
 
-## 代码位置
+## Lokasi Kode
 
-- src/index.js 处理页面、Telegram 和 Muse 请求。
-- src/admin.js 管理机器人、规则和密钥。src/security.js 处理登录、签名和 Token 加密。
-- src/telegram.js 负责消息筛选和回复。src/queue.js 负责各 Muse 的领取、续租和完成。
-- src/groups.js 管理群目录和权限探测。src/discussion.js 负责自动接话与权限复核。
-- src/owner.js 处理全局账号指令。src/moderation.js 合并群设置，检查并执行群管操作。
-- src/private-context.js 负责私聊历史的加密、摘要与过期清理。
-- public/ 为无构建依赖的中文管理面板。test/bridge.mjs 覆盖迁移、规则优先级、任务隔离和重复提交。
+- src/index.js menangani halaman, Telegram, dan permintaan Muse.
+- src/admin.js mengelola bot, aturan, dan kunci. src/security.js menangani masuk, tanda tangan, dan enkripsi Token.
+- src/telegram.js menangani penyaringan dan balasan pesan. src/queue.js menangani pengambilan, perpanjangan sewa, dan penyelesaian tiap Muse.
+- src/groups.js mengelola direktori grup dan deteksi izin. src/discussion.js menangani respons bebas otomatis dan pemeriksaan ulang izin.
+- src/owner.js menangani perintah akun global. src/moderation.js menggabungkan pengaturan grup, memeriksa, dan menjalankan operasi moderasi grup.
+- src/private-context.js menangani enkripsi, ringkasan, dan pembersihan kedaluwarsa riwayat chat pribadi.
+- public/ adalah panel admin berbahasa Indonesia tanpa dependensi build. test/bridge.mjs mencakup migrasi, prioritas aturan, isolasi tugas, dan pengiriman ulang.
